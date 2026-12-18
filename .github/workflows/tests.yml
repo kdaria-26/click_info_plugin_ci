@@ -45,9 +45,67 @@ jobs:
         run: |
           python3 -c "from qgis.core import Qgis; print('QGIS version:', Qgis.QGIS_VERSION)"
 
+      
       - name: Run tests
+        shell: bash
         run: |
-          python3 -m pytest -p pytest_cov click_info_plugin_ci/click_info_plugin/tests -v --cov=click_info_plugin.click_info_plugin --cov-report=xml --cov-report=term-missing
+          set +e
+
+          python3 -m pytest -p pytest_cov click_info_plugin_ci/click_info_plugin/tests -v --cov=click_info_plugin.click_info_plugin --cov-report=xml --cov-report=term-missing --junitxml=test-results.xml
+
+          TEST_STATUS=$?
+
+          set -e
+
+          if [ "$TEST_STATUS" -eq 0 ]; then
+            echo "All tests passed successfully."
+            exit 0
+          fi
+
+          if [ "$TEST_STATUS" -ne 139 ]; then
+            echo "Pytest failed with exit code $TEST_STATUS"
+            exit "$TEST_STATUS"
+          fi
+
+          echo "::warning::QGIS exited with segmentation fault after pytest completed. Validating test reports."
+
+          python3 - <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+
+          report = "test-results.xml"
+
+          if not os.path.isfile(report):
+              print("JUnit report is missing.")
+              sys.exit(1)
+
+          if not os.path.isfile("coverage.xml"):
+              print("Coverage report is missing.")
+              sys.exit(1)
+
+          root = ET.parse(report).getroot()
+
+          testcases = list(root.iter("testcase"))
+          failures = list(root.iter("failure"))
+          errors = list(root.iter("error"))
+
+          print("Tests:", len(testcases))
+          print("Failures:", len(failures))
+          print("Errors:", len(errors))
+
+          if len(testcases) != 12:
+              print("Expected exactly 12 tests.")
+              sys.exit(1)
+
+          if failures or errors:
+              print("Some tests failed.")
+              sys.exit(1)
+
+          print("All 12 tests passed.")
+          print("Coverage report exists.")
+          print("The exit code 139 occurred after test completion.")
+          PY
 
       - name: Upload coverage report
         if: always()

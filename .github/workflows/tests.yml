@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - main
+      - master
+
   pull_request:
     branches:
       - main
+      - master
 
 jobs:
   test:
@@ -15,20 +18,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        qgis_version: ["3.34", "3.40"]
+        qgis_version:
+          - release-3_34
+          - release-3_40
+
+    container:
+      image: qgis/qgis:${{ matrix.qgis_version }}
 
     env:
       QT_QPA_PLATFORM: offscreen
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PYTHONPATH: ${{ github.workspace }}/click_info_plugin_ci
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run tests in QGIS
-        uses: qgis/qgis-action@v1
+      - name: Install test dependencies
+        run: |
+          python3 -m pip install --break-system-packages pytest pytest-qgis pytest-cov
+
+      - name: Run tests
+        run: |
+          python3 -m pytest -p pytest_cov click_info_plugin_ci/click_info_plugin/tests -v --cov=click_info_plugin.click_info_plugin --cov-report=xml --cov-report=term-missing
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          qgis_version: ${{ matrix.qgis_version }}
-          run: |
-            python -m pip install pytest pytest-qgis pytest-cov
-            python -m pytest -p pytest_cov click_info_plugin_ci/click_info_plugin/tests -v --cov=click_info_plugin.click_info_plugin --cov-report=xml --cov-report=term-missing
+          name: coverage-${{ matrix.qgis_version }}
+          path: coverage.xml
+          if-no-files-found: ignore

@@ -31,6 +31,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PYTHONPATH: ${{ github.workspace }}/click_info_plugin_ci
 
     steps:
       - name: Checkout repository
@@ -38,18 +39,14 @@ jobs:
 
       - name: Install test dependencies
         run: |
-          apt-get update
-          apt-get install -y python3-pip
-          python3 -m pip install --break-system-packages --no-cache-dir pytest pytest-qgis pytest-cov
+          python3 -m pip install --break-system-packages pytest pytest-qgis pytest-cov
 
-      - name: Set up QGIS plugin
-        working-directory: click_info_plugin_ci
+      - name: Check QGIS environment
         run: |
-          qgis_setup.sh click_info_plugin
+          python3 -c "from qgis.core import Qgis; print('QGIS version:', Qgis.QGIS_VERSION)"
 
       - name: Run tests
         run: |
-          export PYTHONPATH="${GITHUB_WORKSPACE}/click_info_plugin_ci:${PYTHONPATH:-}"
           python3 -m pytest -p pytest_cov click_info_plugin_ci/click_info_plugin/tests -v --cov=click_info_plugin.click_info_plugin --cov-report=xml --cov-report=term-missing
 
       - name: Upload coverage report

@@ -25,58 +25,75 @@ jobs:
           - "3.34.15"
           - "3.44.16-noble"
 
-    container:
-      image: qgis/qgis:${{ matrix.qgis_image }}
-
-    env:
-      QT_QPA_PLATFORM: offscreen
-      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
-      PYTHONPATH: ${{ github.workspace }}/click_info_plugin_ci
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Install test dependencies
+      - name: Pull QGIS Docker image
+        env:
+          QGIS_IMAGE: ${{ matrix.qgis_image }}
         run: |
-          python3 -m pip install --break-system-packages pytest pytest-qgis pytest-cov
+          docker pull "qgis/qgis:${QGIS_IMAGE}"
 
-      - name: Check QGIS environment
-        run: |
-          python3 -c "from qgis.core import Qgis; print('QGIS version:', Qgis.QGIS_VERSION)"
-
-      
-      - name: Run tests
+      - name: Run tests inside QGIS Docker
         shell: bash
+        env:
+          QGIS_IMAGE: ${{ matrix.qgis_image }}
         run: |
           set +e
 
-          python3 -m pytest -p pytest_cov click_info_plugin_ci/click_info_plugin/tests -v --cov=click_info_plugin.click_info_plugin --cov-report=xml --cov-report=term-missing --junitxml=test-results.xml
+          docker run --rm \
+            -e QT_QPA_PLATFORM=offscreen \
+            -e PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+            -e PYTHONPATH=/workspace/click_info_plugin_ci:/usr/share/qgis/python \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -w /workspace \
+            "qgis/qgis:${QGIS_IMAGE}" \
+            bash -lc '
+              set -e
 
-          TEST_STATUS=$?
+              python3 -c "from qgis.core import Qgis; print(\"QGIS version:\", Qgis.QGIS_VERSION)"
+
+              python3 -m pip install --break-system-packages --no-cache-dir pytest pytest-qgis pytest-cov
+
+              set +e
+
+              python3 -m pytest \
+                -p pytest_cov \
+                click_info_plugin_ci/click_info_plugin/tests \
+                -v \
+                --cov=click_info_plugin.click_info_plugin \
+                --cov-report=xml \
+                --cov-report=term-missing \
+                --junitxml=/workspace/test-results.xml
+
+              TEST_STATUS=$?
+
+              exit "$TEST_STATUS"
+            '
+
+          DOCKER_STATUS=$?
 
           set -e
 
-          if [ "$TEST_STATUS" -eq 0 ]; then
-            echo "All tests passed successfully."
+          if [ "$DOCKER_STATUS" -eq 0 ]; then
+            echo "All tests passed."
             exit 0
           fi
 
-          if [ "$TEST_STATUS" -ne 139 ]; then
-            echo "Pytest failed with exit code $TEST_STATUS"
-            exit "$TEST_STATUS"
+          if [ "$DOCKER_STATUS" -ne 139 ]; then
+            echo "Docker test process failed: $DOCKER_STATUS"
+            exit "$DOCKER_STATUS"
           fi
 
-          echo "::warning::QGIS exited with segmentation fault after pytest completed. Validating test reports."
+          echo "::warning::QGIS exited with segmentation fault after pytest. Checking reports."
 
           python3 - <<'PY'
           import os
           import sys
           import xml.etree.ElementTree as ET
 
-          report = "test-results.xml"
-
-          if not os.path.isfile(report):
+          if not os.path.isfile("test-results.xml"):
               print("JUnit report is missing.")
               sys.exit(1)
 
@@ -84,33 +101,32 @@ jobs:
               print("Coverage report is missing.")
               sys.exit(1)
 
-          root = ET.parse(report).getroot()
+          root = ET.parse("test-results.xml").getroot()
 
-          testcases = list(root.iter("testcase"))
+          tests = list(root.iter("testcase"))
           failures = list(root.iter("failure"))
           errors = list(root.iter("error"))
 
-          print("Tests:", len(testcases))
+          print("Tests:", len(tests))
           print("Failures:", len(failures))
           print("Errors:", len(errors))
 
-          if len(testcases) != 12:
-              print("Expected exactly 12 tests.")
-              sys.exit(1)
-
-          if failures or errors:
-              print("Some tests failed.")
+          if len(tests) != 12 or failures or errors:
+              print("Test validation failed.")
               sys.exit(1)
 
           print("All 12 tests passed.")
           print("Coverage report exists.")
-          print("The exit code 139 occurred after test completion.")
           PY
 
-      - name: Upload coverage report
+          echo "Test results validated successfully."
+
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: coverage-${{ matrix.qgis_image }}
-          path: coverage.xml
+          name: reports-${{ matrix.qgis_image }}
+          path: |
+            coverage.xml
+            test-results.xml
           if-no-files-found: ignore

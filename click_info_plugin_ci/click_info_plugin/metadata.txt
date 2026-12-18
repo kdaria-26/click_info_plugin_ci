@@ -1,0 +1,15 @@
+[general]
+
+name = Click Info Plugin
+qgisMinimumVersion = 3.10
+description = Получение координат и значений растров при клике по карте.
+version = 1.0.0
+author = Student
+email = student@example.com
+about = Плагин позволяет получать координаты точки на карте в CRS проекта и WGS84, а также определять значение первого канала активного растрового слоя.
+category = Vector
+icon = icon.png
+experimental = False
+deprecated = False
+tags = QGIS, GIS, map tool, coordinates
+hasProcessingProvider = False

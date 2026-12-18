@@ -1,4 +1,4 @@
-
+![QGIS Plugin Tests](https://github.com/kdaria-26/click_info_plugin_ci/actions/workflows/tests.yml/badge.svg)
 
 \# Click Info Plugin
 

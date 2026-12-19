@@ -1,0 +1,64 @@
+name: Transifex Sync
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "click_info_plugin_ci/**"
+      - ".tx/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  translations:
+    name: Synchronize translations
+    runs-on: ubuntu-latest
+    env:
+      TX_TOKEN: ${{ secrets.TX_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Transifex configuration
+        id: check
+        shell: bash
+        run: |
+          if [[ ! -f ".tx/config" ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Transifex is not configured: .tx/config is missing."
+          elif [[ -z "$TX_TOKEN" ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Transifex is not configured: add the TX_TOKEN repository secret."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push source strings to Transifex
+        if: ${{ steps.check.outputs.enabled == 'true' }}
+        uses: transifex/cli-action@v2
+        with:
+          token: ${{ secrets.TX_TOKEN }}
+          args: push -s
+
+      - name: Pull available translations
+        if: ${{ steps.check.outputs.enabled == 'true' }}
+        uses: transifex/cli-action@v2
+        with:
+          token: ${{ secrets.TX_TOKEN }}
+          args: pull -a
+
+      - name: Commit updated translation files
+        if: ${{ steps.check.outputs.enabled == 'true' }}
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            echo "No translation files were changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add click_info_plugin_ci/
+          git commit -m "chore(i18n): update translations from Transifex"
+          git push

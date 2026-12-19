@@ -1,0 +1,74 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Package and publish plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install QGIS Plugin CI
+        run: python -m pip install qgis-plugin-ci
+
+      - name: Validate release metadata
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          META_FILE="click_info_plugin_ci/metadata.txt"
+
+          if [[ ! -f "$META_FILE" ]]; then
+            echo "metadata.txt not found: $META_FILE"
+            exit 1
+          fi
+
+          META_VERSION="$(sed -n 's/^version=//p' "$META_FILE" | head -n 1 | tr -d '\r')"
+          if [[ "$META_VERSION" != "$VERSION" ]]; then
+            echo "Tag version ($VERSION) must match metadata.txt version ($META_VERSION)."
+            exit 1
+          fi
+
+          grep -q '^repository=' "$META_FILE" || { echo "Add repository= to metadata.txt"; exit 1; }
+          grep -q '^tracker=' "$META_FILE" || { echo "Add tracker= to metadata.txt"; exit 1; }
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Click Info Plugin ${{ github.ref_name }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Package plugin and attach ZIP to GitHub Release
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QGIS_PLUGIN_TOKEN: ${{ secrets.QGIS_PLUGIN_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          ARGS=(release "$VERSION" --release-tag "$TAG" --github-token "$GITHUB_TOKEN" --create-plugin-repo)
+
+          if [[ -n "$QGIS_PLUGIN_TOKEN" ]]; then
+            ARGS+=(--qgis-token "$QGIS_PLUGIN_TOKEN")
+          fi
+
+          qgis-plugin-ci "${ARGS[@]}"

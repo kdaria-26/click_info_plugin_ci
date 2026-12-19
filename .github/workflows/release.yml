@@ -47,6 +47,7 @@ jobs:
 
           grep -Eq '^[[:space:]]*repository[[:space:]]*=' "$META_FILE" || { echo "Add repository= to metadata.txt"; exit 1; }
           grep -Eq '^[[:space:]]*tracker[[:space:]]*=' "$META_FILE" || { echo "Add tracker= to metadata.txt"; exit 1; }
+          grep -Eq '^[[:space:]]*homepage[[:space:]]*=' "$META_FILE" || { echo "Add homepage= to metadata.txt"; exit 1; }
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

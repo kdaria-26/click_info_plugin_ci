@@ -1,0 +1,14 @@
+[general]
+name=Click Info Plugin
+qgisMinimumVersion=3.28
+qgisMaximumVersion=3.99
+version=1.0.0
+author=Student
+description=Показывает координаты клика и значение растра.
+about=Учебный плагин для получения координат точки на карте, преобразования в WGS84 и чтения значения первого канала растра.
+category=Vector
+experimental=False
+deprecated=False
+tags=map tool, identify, raster, coordinates
+repository=https://github.com/kdaria-26/click_info_plugin_ci
+tracker=https://github.com/kdaria-26/click_info_plugin_ci/issues

@@ -10,13 +10,14 @@ on:
       - Transifex Sync
     types:
       - completed
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   telegram:
-    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - name: Send Telegram notification
@@ -24,16 +25,21 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           REPOSITORY: ${{ github.repository }}
-          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
-          BRANCH_NAME: ${{ github.event.workflow_run.head_branch }}
-          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          WORKFLOW_NAME: ${{ github.event_name == 'workflow_dispatch' && 'Manual Telegram test' || github.event.workflow_run.name }}
+          BRANCH_NAME: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || github.event.workflow_run.head_branch }}
+          RUN_URL: ${{ github.event_name == 'workflow_dispatch' && format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) || github.event.workflow_run.html_url }}
         run: |
           if [[ -z "$TELEGRAM_BOT_TOKEN" || -z "$TELEGRAM_CHAT_ID" ]]; then
             echo "Telegram secrets are not configured. Notification skipped."
-            exit 0
+            exit 1
           fi
 
-          MESSAGE="GitHub Actions failed: ${REPOSITORY}%0AWorkflow: ${WORKFLOW_NAME}%0ABranch: ${BRANCH_NAME}%0A${RUN_URL}"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            MESSAGE="Test notification: Telegram is connected to GitHub Actions for repository ${REPOSITORY}."
+          else
+            MESSAGE="GitHub Actions workflow failed. Repository: ${REPOSITORY}. Workflow: ${WORKFLOW_NAME}. Branch: ${BRANCH_NAME}. Details: ${RUN_URL}"
+          fi
+
           curl --fail --silent --show-error \
             --request POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \

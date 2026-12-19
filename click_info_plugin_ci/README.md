@@ -1,6 +1,8 @@
 # Click Info Plugin
 
 ![QGIS Plugin Tests](https://github.com/kdaria-26/click_info_plugin_ci/actions/workflows/tests.yml/badge.svg)
+[![Quality Checks](https://github.com/kdaria-26/click_info_plugin_ci/actions/workflows/quality.yml/badge.svg)](https://github.com/kdaria-26/click_info_plugin_ci/actions/workflows/quality.yml)
+[![Release Plugin](https://github.com/kdaria-26/click_info_plugin_ci/actions/workflows/release.yml/badge.svg)](https://github.com/kdaria-26/click_info_plugin_ci/actions/workflows/release.yml)
 
 Плагин QGIS для получения координат точки при нажатии на карту, преобразования координат в WGS84 и получения значения первого канала активного растрового слоя.
 

@@ -3,6 +3,7 @@ name: Notify on Failed Workflows
 on:
   workflow_run:
     workflows:
+      - QGIS Plugin Tests
       - Quality Checks
       - Release Plugin
       - Transifex Sync

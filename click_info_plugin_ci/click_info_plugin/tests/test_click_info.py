@@ -116,7 +116,9 @@ def test_left_click_processes_coordinates(fake_iface, clean_project):
 
     event = FakeMouseEvent(Qt.LeftButton, point)
 
-    plugin.map_tool.canvasReleaseEvent(event)
+    map_tool = plugin.map_tool
+    assert map_tool is not None
+    map_tool.canvasReleaseEvent(event)
 
     messages = get_messages(fake_iface)
 
@@ -142,7 +144,9 @@ def test_right_click_is_ignored(fake_iface, clean_project):
 
     event = FakeMouseEvent(Qt.RightButton, QgsPointXY(10, 20))
 
-    plugin.map_tool.canvasReleaseEvent(event)
+    map_tool = plugin.map_tool
+    assert map_tool is not None
+    map_tool.canvasReleaseEvent(event)
 
     assert fake_iface.message_bar.messages == []
 

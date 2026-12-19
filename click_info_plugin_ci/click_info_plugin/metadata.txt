@@ -13,3 +13,5 @@ experimental = False
 deprecated = False
 tags = QGIS, GIS, map tool, coordinates
 hasProcessingProvider = False
+repository=https://github.com/kdaria-26/click_info_plugin_ci
+tracker=https://github.com/kdaria-26/click_info_plugin_ci/issues

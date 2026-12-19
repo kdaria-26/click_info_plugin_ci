@@ -14,7 +14,7 @@
 
 Скопируйте содержимое пакета в корень репозитория GitHub. Каталог `.github/workflows` должен объединиться с существующим, не удаляя `tests.yml`.
 
-Пакет предполагает, что исходный каталог плагина называется `click_info_plugin_ci`, как в текущей структуре репозитория.
+Исходный каталог плагина в этом репозитории: `click_info_plugin_ci/click_info_plugin/`. Настройки Black, Flake8, Mypy и qgis-plugin-ci уже учитывают этот путь.
 
 ## Первое применение Black
 
@@ -28,11 +28,11 @@
 
 ## Настройка публикации
 
-1. Проверьте `click_info_plugin_ci/metadata.txt`. Версия `version=` должна совпадать с версией git-тега без начальной буквы `v`.
+1. Проверьте `click_info_plugin_ci/click_info_plugin/metadata.txt`. Версия `version=` должна совпадать с версией git-тега без начальной буквы `v`.
 2. Добавьте в `metadata.txt` поля `repository=` и `tracker=`. Пример есть в `metadata.txt.example`.
-3. Убедитесь, что `setup.cfg` находится в корне репозитория и `plugin_path` совпадает с фактическим каталогом плагина.
+3. Убедитесь, что `setup.cfg` находится в корне репозитория, а `plugin_path = click_info_plugin_ci/click_info_plugin`.
 4. Создайте git-тег, совпадающий с версией в `metadata.txt`, например `v1.0.0`, и отправьте его в GitHub.
-5. Workflow создаст GitHub Release, затем `qgis-plugin-ci` приложит к нему ZIP-архив плагина и файл индекса репозитория.
+5. Workflow создаст GitHub Release, затем `qgis-plugin-ci` упакует каталог плагина и приложит ZIP-архив и файл индекса репозитория к релизу.
 
 Для публикации также в официальном репозитории QGIS добавьте секрет репозитория `QGIS_PLUGIN_TOKEN` с токеном от plugins.qgis.org. Без него workflow опубликует архив в GitHub Release, но не будет пытаться загружать плагин в официальный каталог QGIS.
 

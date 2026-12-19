@@ -1,25 +1,16 @@
-
 from qgis.core import (
     QgsProject,
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsMapLayerType,
     QgsPointXY,
-    Qgis
+    Qgis,
 )
 
-from qgis.gui import (
-    QgsMapTool,
-    QgsVertexMarker
-)
+from qgis.gui import QgsMapTool, QgsVertexMarker
 
 from qgis.PyQt.QtCore import Qt, QTimer
-from qgis.PyQt.QtGui import (
-    QAction,
-    QIcon,
-    QColor,
-    QCursor
-)
+from qgis.PyQt.QtGui import QAction, QIcon, QColor, QCursor
 
 from qgis.PyQt.QtWidgets import QMessageBox
 
@@ -38,9 +29,7 @@ class ClickInfoMapTool(QgsMapTool):
         self.canvas = canvas
         self.plugin = plugin
 
-        self.setCursor(
-            QCursor(Qt.CrossCursor)
-        )
+        self.setCursor(QCursor(Qt.CrossCursor))
 
     def canvasReleaseEvent(self, event):
         """
@@ -72,47 +61,30 @@ class ClickInfoPlugin:
 
         self.menu = "Click Info Plugin"
 
-        self.wgs84 = QgsCoordinateReferenceSystem(
-            "EPSG:4326"
-        )
+        self.wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
 
     def initGui(self):
         """
         Добавление кнопки плагина.
         """
 
-        icon_path = os.path.join(
-            os.path.dirname(__file__),
-            "icon.png"
-        )
+        icon_path = os.path.join(os.path.dirname(__file__), "icon.png")
 
         self.action = QAction(
-            QIcon(icon_path),
-            "Click Info Tool",
-            self.iface.mainWindow()
+            QIcon(icon_path), "Click Info Tool", self.iface.mainWindow()
         )
 
         self.action.setToolTip(
             "Получить координаты и значение растра при клике по карте"
         )
 
-        self.action.triggered.connect(
-            self.toggle_tool
-        )
+        self.action.triggered.connect(self.toggle_tool)
 
-        self.iface.addPluginToMenu(
-            self.menu,
-            self.action
-        )
+        self.iface.addPluginToMenu(self.menu, self.action)
 
-        self.iface.addToolBarIcon(
-            self.action
-        )
+        self.iface.addToolBarIcon(self.action)
 
-        self.map_tool = ClickInfoMapTool(
-            self.canvas,
-            self
-        )
+        self.map_tool = ClickInfoMapTool(self.canvas, self)
 
     def toggle_tool(self):
         """
@@ -121,30 +93,23 @@ class ClickInfoPlugin:
 
         if self.canvas.mapTool() == self.map_tool:
 
-            self.canvas.unsetMapTool(
-                self.map_tool
-            )
+            self.canvas.unsetMapTool(self.map_tool)
 
             self.canvas.unsetCursor()
 
             self.iface.messageBar().pushMessage(
-                "Click Info",
-                "Инструмент отключён.",
-                level=Qgis.Info,
-                duration=3
+                "Click Info", "Инструмент отключён.", level=Qgis.Info, duration=3
             )
 
         else:
 
-            self.canvas.setMapTool(
-                self.map_tool
-            )
+            self.canvas.setMapTool(self.map_tool)
 
             self.iface.messageBar().pushMessage(
                 "Click Info",
                 "Инструмент активирован. Нажмите на карту.",
                 level=Qgis.Info,
-                duration=5
+                duration=5,
             )
 
     def process_click(self, point):
@@ -165,21 +130,13 @@ class ClickInfoPlugin:
 
         message_lines = []
 
-        message_lines.append(
-            "Координаты точки:"
-        )
+        message_lines.append("Координаты точки:")
 
-        message_lines.append(
-            "X: {:.6f}".format(x)
-        )
+        message_lines.append("X: {:.6f}".format(x))
 
-        message_lines.append(
-            "Y: {:.6f}".format(y)
-        )
+        message_lines.append("Y: {:.6f}".format(y))
 
-        message_lines.append(
-            "CRS карты: " + map_crs_id
-        )
+        message_lines.append("CRS карты: " + map_crs_id)
 
         # Преобразование в WGS84
 
@@ -187,34 +144,19 @@ class ClickInfoPlugin:
 
             try:
 
-                transform = QgsCoordinateTransform(
-                    map_crs,
-                    self.wgs84,
-                    project
-                )
+                transform = QgsCoordinateTransform(map_crs, self.wgs84, project)
 
-                wgs_point = transform.transform(
-                    QgsPointXY(x, y)
-                )
+                wgs_point = transform.transform(QgsPointXY(x, y))
 
-                message_lines.append(
-                    "WGS84:"
-                )
+                message_lines.append("WGS84:")
 
-                message_lines.append(
-                    "Долгота: {:.6f}".format(wgs_point.x())
-                )
+                message_lines.append("Долгота: {:.6f}".format(wgs_point.x()))
 
-                message_lines.append(
-                    "Широта: {:.6f}".format(wgs_point.y())
-                )
+                message_lines.append("Широта: {:.6f}".format(wgs_point.y()))
 
             except Exception as error:
 
-                message_lines.append(
-                    "Ошибка преобразования WGS84: "
-                    + str(error)
-                )
+                message_lines.append("Ошибка преобразования WGS84: " + str(error))
 
         # Получение активного слоя
 
@@ -222,9 +164,7 @@ class ClickInfoPlugin:
 
         if active_layer is None:
 
-            message_lines.append(
-                "Активный слой не выбран."
-            )
+            message_lines.append("Активный слой не выбран.")
 
         elif active_layer.type() == QgsMapLayerType.RasterLayer:
 
@@ -235,14 +175,10 @@ class ClickInfoPlugin:
                 if active_layer.crs() != map_crs:
 
                     raster_transform = QgsCoordinateTransform(
-                        map_crs,
-                        active_layer.crs(),
-                        project
+                        map_crs, active_layer.crs(), project
                     )
 
-                    raster_point = raster_transform.transform(
-                        QgsPointXY(x, y)
-                    )
+                    raster_point = raster_transform.transform(QgsPointXY(x, y))
 
                 else:
 
@@ -250,59 +186,38 @@ class ClickInfoPlugin:
 
                 provider = active_layer.dataProvider()
 
-                sample_result = provider.sample(
-                    raster_point,
-                    1
-                )
+                sample_result = provider.sample(raster_point, 1)
 
                 value, ok = sample_result
 
                 if ok:
 
-                    message_lines.append(
-                        "Значение первого канала: "
-                        + str(value)
-                    )
+                    message_lines.append("Значение первого канала: " + str(value))
 
                 else:
 
-                    message_lines.append(
-                        "В этой точке нет значения растра."
-                    )
+                    message_lines.append("В этой точке нет значения растра.")
 
-                message_lines.append(
-                    "Растровый слой: "
-                    + active_layer.name()
-                )
+                message_lines.append("Растровый слой: " + active_layer.name())
 
             except Exception as error:
 
-                message_lines.append(
-                    "Ошибка чтения растра: "
-                    + str(error)
-                )
+                message_lines.append("Ошибка чтения растра: " + str(error))
 
         else:
 
-            message_lines.append(
-                "Активный слой не является растровым."
-            )
+            message_lines.append("Активный слой не является растровым.")
 
         # Создание маркера
 
-        self.create_marker(
-            QgsPointXY(x, y)
-        )
+        self.create_marker(QgsPointXY(x, y))
 
         # Отображение уведомления
 
         message = "\n".join(message_lines)
 
         self.iface.messageBar().pushMessage(
-            "Click Info",
-            message,
-            level=Qgis.Info,
-            duration=10
+            "Click Info", message, level=Qgis.Info, duration=10
         )
 
     def create_marker(self, point):
@@ -310,33 +225,23 @@ class ClickInfoPlugin:
         Создание маркера, исчезающего через 3 секунды.
         """
 
-        marker = QgsVertexMarker(
-            self.canvas
-        )
+        marker = QgsVertexMarker(self.canvas)
 
         marker.setCenter(point)
 
-        marker.setColor(
-            QColor(255, 0, 0)
-        )
+        marker.setColor(QColor(255, 0, 0))
 
-        marker.setIconType(
-            QgsVertexMarker.ICON_CIRCLE
-        )
+        marker.setIconType(QgsVertexMarker.ICON_CIRCLE)
 
         marker.setIconSize(15)
 
         marker.setPenWidth(3)
 
-        timer = QTimer(
-            self.iface.mainWindow()
-        )
+        timer = QTimer(self.iface.mainWindow())
 
         timer.setSingleShot(True)
 
-        self.marker_records.append(
-            (marker, timer)
-        )
+        self.marker_records.append((marker, timer))
 
         def remove_marker():
 
@@ -350,16 +255,12 @@ class ClickInfoPlugin:
                 pass
 
             self.marker_records = [
-                record
-                for record in self.marker_records
-                if record[0] is not marker
+                record for record in self.marker_records if record[0] is not marker
             ]
 
             timer.deleteLater()
 
-        timer.timeout.connect(
-            remove_marker
-        )
+        timer.timeout.connect(remove_marker)
 
         timer.start(3000)
 
@@ -374,9 +275,7 @@ class ClickInfoPlugin:
 
             if self.canvas.mapTool() == self.map_tool:
 
-                self.canvas.unsetMapTool(
-                    self.map_tool
-                )
+                self.canvas.unsetMapTool(self.map_tool)
 
                 self.canvas.unsetCursor()
 
@@ -405,14 +304,9 @@ class ClickInfoPlugin:
 
         if self.action is not None:
 
-            self.iface.removePluginMenu(
-                self.menu,
-                self.action
-            )
+            self.iface.removePluginMenu(self.menu, self.action)
 
-            self.iface.removeToolBarIcon(
-                self.action
-            )
+            self.iface.removeToolBarIcon(self.action)
 
             self.action.deleteLater()
 

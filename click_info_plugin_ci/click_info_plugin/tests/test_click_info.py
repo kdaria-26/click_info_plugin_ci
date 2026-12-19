@@ -12,32 +12,21 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsVectorLayer,
-    QgsRasterLayer
+    QgsRasterLayer,
 )
 
 from qgis.PyQt.QtCore import Qt
 
-from click_info_plugin.click_info_plugin import (
-    ClickInfoPlugin,
-    ClickInfoMapTool
-)
+from click_info_plugin.click_info_plugin import ClickInfoPlugin, ClickInfoMapTool
 
 
 class FakeMouseEvent:
 
-    def __init__(
-        self,
-        button=Qt.LeftButton,
-        point=None
-    ):
+    def __init__(self, button=Qt.LeftButton, point=None):
 
         self._button = button
 
-        self._point = (
-            point
-            if point is not None
-            else QgsPointXY(100, 100)
-        )
+        self._point = point if point is not None else QgsPointXY(100, 100)
 
     def button(self):
         return self._button
@@ -48,13 +37,11 @@ class FakeMouseEvent:
 
 def get_messages(iface):
 
-    return "\n".join(
-        item[1]
-        for item in iface.message_bar.messages
-    )
+    return "\n".join(item[1] for item in iface.message_bar.messages)
 
 
 # Тест 1. Инициализация плагина
+
 
 def test_init_gui_creates_action(fake_iface, clean_project):
 
@@ -70,14 +57,13 @@ def test_init_gui_creates_action(fake_iface, clean_project):
 
     assert len(fake_iface.menu_actions) == 1
 
-    assert fake_iface.toolbar_actions == [
-        plugin.action
-    ]
+    assert fake_iface.toolbar_actions == [plugin.action]
 
     plugin.unload()
 
 
 # Тест 2. Активация и деактивация инструмента
+
 
 def test_toggle_tool(fake_iface, clean_project):
 
@@ -102,16 +88,14 @@ def test_toggle_tool(fake_iface, clean_project):
 
 # Тест 3. Создание собственного инструмента карты
 
+
 def test_map_tool_initialization(fake_iface, clean_project):
 
     plugin = ClickInfoPlugin(fake_iface)
 
     plugin.initGui()
 
-    assert isinstance(
-        plugin.map_tool,
-        ClickInfoMapTool
-    )
+    assert isinstance(plugin.map_tool, ClickInfoMapTool)
 
     assert plugin.map_tool.canvas is fake_iface.mapCanvas()
 
@@ -121,6 +105,7 @@ def test_map_tool_initialization(fake_iface, clean_project):
 
 
 # Тест 4. Обработка щелчка левой кнопкой мыши
+
 
 def test_left_click_processes_coordinates(fake_iface, clean_project):
 
@@ -132,10 +117,7 @@ def test_left_click_processes_coordinates(fake_iface, clean_project):
 
     point = QgsPointXY(37.6, 55.7)
 
-    event = FakeMouseEvent(
-        Qt.LeftButton,
-        point
-    )
+    event = FakeMouseEvent(Qt.LeftButton, point)
 
     plugin.map_tool.canvasReleaseEvent(event)
 
@@ -154,16 +136,14 @@ def test_left_click_processes_coordinates(fake_iface, clean_project):
 
 # Тест 5. Игнорирование щелчка правой кнопкой мыши
 
+
 def test_right_click_is_ignored(fake_iface, clean_project):
 
     plugin = ClickInfoPlugin(fake_iface)
 
     plugin.initGui()
 
-    event = FakeMouseEvent(
-        Qt.RightButton,
-        QgsPointXY(10, 20)
-    )
+    event = FakeMouseEvent(Qt.RightButton, QgsPointXY(10, 20))
 
     plugin.map_tool.canvasReleaseEvent(event)
 
@@ -176,36 +156,22 @@ def test_right_click_is_ignored(fake_iface, clean_project):
 
 # Тест 6. Преобразование координат EPSG:3857 в WGS84
 
+
 def test_coordinate_conversion_to_wgs84(fake_iface, clean_project):
 
     project = QgsProject.instance()
 
-    source_crs = QgsCoordinateReferenceSystem(
-        "EPSG:3857"
-    )
+    source_crs = QgsCoordinateReferenceSystem("EPSG:3857")
 
-    destination_crs = QgsCoordinateReferenceSystem(
-        "EPSG:4326"
-    )
+    destination_crs = QgsCoordinateReferenceSystem("EPSG:4326")
 
-    fake_iface.mapCanvas().setDestinationCrs(
-        source_crs
-    )
+    fake_iface.mapCanvas().setDestinationCrs(source_crs)
 
-    transform = QgsCoordinateTransform(
-        destination_crs,
-        source_crs,
-        project
-    )
+    transform = QgsCoordinateTransform(destination_crs, source_crs, project)
 
-    original_point = QgsPointXY(
-        37.6,
-        55.7
-    )
+    original_point = QgsPointXY(37.6, 55.7)
 
-    mercator_point = transform.transform(
-        original_point
-    )
+    mercator_point = transform.transform(original_point)
 
     plugin = ClickInfoPlugin(fake_iface)
 
@@ -226,22 +192,16 @@ def test_coordinate_conversion_to_wgs84(fake_iface, clean_project):
 
 # Тест 7. Работа при CRS карты EPSG:4326
 
-def test_wgs84_coordinates_are_not_transformed_again(
-    fake_iface,
-    clean_project
-):
 
-    fake_iface.mapCanvas().setDestinationCrs(
-        QgsCoordinateReferenceSystem("EPSG:4326")
-    )
+def test_wgs84_coordinates_are_not_transformed_again(fake_iface, clean_project):
+
+    fake_iface.mapCanvas().setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
 
     plugin = ClickInfoPlugin(fake_iface)
 
     plugin.initGui()
 
-    plugin.process_click(
-        QgsPointXY(37.6, 55.7)
-    )
+    plugin.process_click(QgsPointXY(37.6, 55.7))
 
     messages = get_messages(fake_iface)
 
@@ -254,15 +214,14 @@ def test_wgs84_coordinates_are_not_transformed_again(
 
 # Тест 8. Обработка отсутствия активного слоя
 
+
 def test_click_without_active_layer(fake_iface, clean_project):
 
     plugin = ClickInfoPlugin(fake_iface)
 
     plugin.initGui()
 
-    plugin.process_click(
-        QgsPointXY(10, 20)
-    )
+    plugin.process_click(QgsPointXY(10, 20))
 
     messages = get_messages(fake_iface)
 
@@ -273,29 +232,22 @@ def test_click_without_active_layer(fake_iface, clean_project):
 
 # Тест 9. Обработка векторного активного слоя
 
+
 def test_click_with_vector_layer(fake_iface, clean_project):
 
-    vector_layer = QgsVectorLayer(
-        "Point?crs=EPSG:3857",
-        "test_points",
-        "memory"
-    )
+    vector_layer = QgsVectorLayer("Point?crs=EPSG:3857", "test_points", "memory")
 
     assert vector_layer.isValid()
 
     fake_iface.active_layer = vector_layer
 
-    fake_iface.mapCanvas().setDestinationCrs(
-        QgsCoordinateReferenceSystem("EPSG:3857")
-    )
+    fake_iface.mapCanvas().setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
 
     plugin = ClickInfoPlugin(fake_iface)
 
     plugin.initGui()
 
-    plugin.process_click(
-        QgsPointXY(10, 20)
-    )
+    plugin.process_click(QgsPointXY(10, 20))
 
     messages = get_messages(fake_iface)
 
@@ -306,73 +258,49 @@ def test_click_with_vector_layer(fake_iface, clean_project):
 
 # Тест 10. Чтение значения растрового пикселя
 
+
 def test_click_with_raster_layer(fake_iface, clean_project):
 
     import numpy as np
     from osgeo import gdal, osr
 
-    temp_file = tempfile.NamedTemporaryFile(
-        suffix=".tif",
-        delete=False
-    )
+    temp_file = tempfile.NamedTemporaryFile(suffix=".tif", delete=False)
 
     raster_path = temp_file.name
 
     temp_file.close()
 
     dataset = gdal.GetDriverByName("GTiff").Create(
-        raster_path,
-        10,
-        10,
-        1,
-        gdal.GDT_Float32
+        raster_path, 10, 10, 1, gdal.GDT_Float32
     )
 
-    dataset.SetGeoTransform(
-        (-500, 100, 0, 500, 0, -100)
-    )
+    dataset.SetGeoTransform((-500, 100, 0, 500, 0, -100))
 
     spatial_ref = osr.SpatialReference()
     spatial_ref.ImportFromEPSG(3857)
 
-    dataset.SetProjection(
-        spatial_ref.ExportToWkt()
-    )
+    dataset.SetProjection(spatial_ref.ExportToWkt())
 
     band = dataset.GetRasterBand(1)
 
-    band.WriteArray(
-        np.full(
-            (10, 10),
-            42,
-            dtype=np.float32
-        )
-    )
+    band.WriteArray(np.full((10, 10), 42, dtype=np.float32))
 
     dataset.FlushCache()
     dataset = None
 
-    raster_layer = QgsRasterLayer(
-        raster_path,
-        "test_raster",
-        "gdal"
-    )
+    raster_layer = QgsRasterLayer(raster_path, "test_raster", "gdal")
 
     assert raster_layer.isValid()
 
     fake_iface.active_layer = raster_layer
 
-    fake_iface.mapCanvas().setDestinationCrs(
-        QgsCoordinateReferenceSystem("EPSG:3857")
-    )
+    fake_iface.mapCanvas().setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
 
     plugin = ClickInfoPlugin(fake_iface)
 
     plugin.initGui()
 
-    plugin.process_click(
-        QgsPointXY(-450, 450)
-    )
+    plugin.process_click(QgsPointXY(-450, 450))
 
     messages = get_messages(fake_iface)
 
@@ -394,15 +322,14 @@ def test_click_with_raster_layer(fake_iface, clean_project):
 
 # Тест 11. Удаление маркера по таймеру
 
+
 def test_marker_timeout_removes_marker(fake_iface, clean_project):
 
     plugin = ClickInfoPlugin(fake_iface)
 
     plugin.initGui()
 
-    plugin.create_marker(
-        QgsPointXY(10, 20)
-    )
+    plugin.create_marker(QgsPointXY(10, 20))
 
     assert len(plugin.marker_records) == 1
 
@@ -419,6 +346,7 @@ def test_marker_timeout_removes_marker(fake_iface, clean_project):
 
 # Тест 12. Выгрузка плагина
 
+
 def test_unload_removes_all_actions(fake_iface, clean_project):
 
     plugin = ClickInfoPlugin(fake_iface)
@@ -427,9 +355,7 @@ def test_unload_removes_all_actions(fake_iface, clean_project):
 
     plugin.toggle_tool()
 
-    plugin.create_marker(
-        QgsPointXY(10, 20)
-    )
+    plugin.create_marker(QgsPointXY(10, 20))
 
     timer = plugin.marker_records[0][1]
 

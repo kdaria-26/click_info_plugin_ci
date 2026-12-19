@@ -30,17 +30,9 @@ class FakeMessageBar:
     def __init__(self):
         self.messages = []
 
-    def pushMessage(
-        self,
-        title,
-        message,
-        level=None,
-        duration=0
-    ):
+    def pushMessage(self, title, message, level=None, duration=0):
 
-        self.messages.append(
-            (title, message, level, duration)
-        )
+        self.messages.append((title, message, level, duration))
 
 
 class FakeIface:
@@ -80,17 +72,13 @@ class FakeIface:
     def removePluginMenu(self, menu, action):
 
         self.menu_actions = [
-            entry
-            for entry in self.menu_actions
-            if entry[1] is not action
+            entry for entry in self.menu_actions if entry[1] is not action
         ]
 
     def removeToolBarIcon(self, action):
 
         self.toolbar_actions = [
-            item
-            for item in self.toolbar_actions
-            if item is not action
+            item for item in self.toolbar_actions if item is not action
         ]
 
 

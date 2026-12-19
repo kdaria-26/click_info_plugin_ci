@@ -30,10 +30,10 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
 
       - name: Check formatting with Black
-        run: black --check --diff click_info_plugin_ci/
+        run: black --check --diff click_info_plugin_ci/click_info_plugin/
 
       - name: Check code style with Flake8
-        run: flake8 click_info_plugin_ci/
+        run: flake8 click_info_plugin_ci/click_info_plugin/
 
       - name: Check types with Mypy
-        run: mypy click_info_plugin_ci/
+        run: mypy click_info_plugin_ci/click_info_plugin/

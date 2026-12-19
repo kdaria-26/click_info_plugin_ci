@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           META_FILE="click_info_plugin_ci/click_info_plugin/metadata.txt"
-          VERSION="$(sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*([^[:space:]]+).*$/\\1/p' "$META_FILE" | head -n 1)"
+          VERSION="$(awk -F= '$1 ~ /version/ {gsub(/[[:space:]]/, "", $2); print $2; exit}' "$META_FILE")"
           if [[ -z "$VERSION" ]]; then
             echo "Plugin version was not found in metadata.txt."
             exit 1
@@ -70,3 +70,4 @@ jobs:
           name: click-info-plugin-package
           path: click_info_plugin*.zip
           if-no-files-found: error
+

@@ -32,21 +32,21 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
-          META_FILE="click_info_plugin_ci/metadata.txt"
+          META_FILE="click_info_plugin_ci/click_info_plugin/metadata.txt"
 
           if [[ ! -f "$META_FILE" ]]; then
             echo "metadata.txt not found: $META_FILE"
             exit 1
           fi
 
-          META_VERSION="$(sed -n 's/^version=//p' "$META_FILE" | head -n 1 | tr -d '\r')"
+          META_VERSION="$(sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*([^[:space:]]+).*$/\1/p' "$META_FILE" | head -n 1 | tr -d '\r')"
           if [[ "$META_VERSION" != "$VERSION" ]]; then
             echo "Tag version ($VERSION) must match metadata.txt version ($META_VERSION)."
             exit 1
           fi
 
-          grep -q '^repository=' "$META_FILE" || { echo "Add repository= to metadata.txt"; exit 1; }
-          grep -q '^tracker=' "$META_FILE" || { echo "Add tracker= to metadata.txt"; exit 1; }
+          grep -Eq '^[[:space:]]*repository[[:space:]]*=' "$META_FILE" || { echo "Add repository= to metadata.txt"; exit 1; }
+          grep -Eq '^[[:space:]]*tracker[[:space:]]*=' "$META_FILE" || { echo "Add tracker= to metadata.txt"; exit 1; }
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

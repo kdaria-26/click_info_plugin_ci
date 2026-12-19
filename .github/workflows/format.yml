@@ -9,6 +9,10 @@ on:
       - ".github/workflows/format.yml"
   workflow_dispatch:
 
+concurrency:
+  group: black-format-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -19,6 +23,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,14 +37,26 @@ jobs:
       - name: Format plugin code
         run: black click_info_plugin_ci/click_info_plugin/
 
-      - name: Commit formatting changes
+      - name: Commit and push formatting changes
         run: |
           if git diff --quiet; then
             echo "No formatting changes are required."
             exit 0
           fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add click_info_plugin_ci/click_info_plugin/
           git commit -m "style: format Python code with Black"
-          git push
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Unable to push formatting commit after five attempts."
+          exit 1

@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows:
       - QGIS Plugin Tests
+      - Format Python Code
       - Quality Checks
       - Release Plugin
       - Transifex Sync

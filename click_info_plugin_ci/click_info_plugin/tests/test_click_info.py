@@ -3,10 +3,7 @@
 import os
 import tempfile
 
-import pytest
-
 from qgis.core import (
-    Qgis,
     QgsProject,
     QgsPointXY,
     QgsCoordinateReferenceSystem,

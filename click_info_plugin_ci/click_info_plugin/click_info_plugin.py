@@ -12,7 +12,6 @@ from qgis.gui import QgsMapTool, QgsVertexMarker
 from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtGui import QAction, QIcon, QColor, QCursor
 
-from qgis.PyQt.QtWidgets import QMessageBox
 
 import os
 
